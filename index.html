@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#061d26">
+<link rel="icon" href="data:,"><title>封神榜 · 陈塘关</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body{margin:0;background:radial-gradient(ellipse at top,#184451,#04131b 85%);color:#ffe6b4;font:15px system-ui;height:100dvh;overflow:hidden;display:grid;place-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+canvas{display:block;width:min(100vw,177.77dvh,1280px);aspect-ratio:16/9;outline:1px solid #d0a36288}
+button{font:600 15px system-ui;color:#ffeac5;background:linear-gradient(#20515c,#0a2c37);border:1px solid #bc955d;min-height:44px;min-width:43px;border-radius:13px;box-shadow:0 3px 0 #04131b;cursor:pointer}
+button.down,button:active,.primary{background:linear-gradient(#b74e30,#782619);border-color:#ffd38b}
+nav,aside{display:grid;gap:6px;position:absolute;bottom:7%;z-index:1}
+nav{left:max(12px,env(safe-area-inset-left));grid-template-columns:repeat(3,46px);gap:3px}
+nav button:first-child{grid-column:2}
+nav button:nth-child(2){grid-column:1}
+aside{right:max(12px,env(safe-area-inset-right));grid-template-columns:repeat(2,55px)}
+aside .primary{grid-column:span 2;height:54px;border-radius:30px;font-size:18px}
+#menu{position:absolute;inset:0;background:radial-gradient(ellipse at top,#21596a,#04141b);display:grid;place-content:center;text-align:center;z-index:4;padding:10px}
+h1{font:700 clamp(30px,7vh,60px) serif;letter-spacing:.22em;margin:0 0 6px}small{color:#b5cecd;line-height:1.8}
+#choices{display:flex;gap:10px;margin:20px auto;flex-wrap:wrap;justify-content:center}
+#choices button{padding:10px 19px}
+[hidden]{display:none!important}
+#moves{position:absolute;top:max(8px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;justify-content:center;gap:4px;z-index:2}
+#moves button{font-size:13px;min-height:36px}
+@media(orientation:landscape) and (max-height:650px){
+canvas{width:min(calc(100vw - 280px - env(safe-area-inset-left) - env(safe-area-inset-right)),177.77dvh)}
+nav,aside{bottom:calc(50% - 90px)}nav{grid-template-columns:repeat(3,42px);gap:1px}
+}
+@media(orientation:portrait){canvas{position:absolute;top:max(17dvh,95px);left:0}nav,aside{bottom:max(8dvh,env(safe-area-inset-bottom))}#choices{flex-direction:column}}
+@media(orientation:landscape) and (min-height:651px){canvas{width:min(100vw,calc((100dvh - 180px)*1.7778));margin-bottom:155px}nav,aside{bottom:12px}}
+</style>
+<body>
+<canvas id="canvas" width="960" height="540" tabindex="0"></canvas>
+<nav><button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></nav>
+<aside><button data-key="KeyM">地图</button><button data-key="KeyI">行囊</button><button data-key="Escape">返回</button><button id="home">首页</button><button class="primary" data-key="Space">确认</button></aside>
+<div id="moves" hidden></div>
+<div id="menu"><h1>封神榜</h1><small>陈塘关　·　试玩版</small>
+<div id="choices"><button class="primary" data-mode="story">李府开局</button><button data-mode="village">出村遇敌</button><button data-mode="effects">战斗特效</button></div>
+<small id="info">推荐横屏游玩　·　首次载入约 72 MB<br>本次进度仅在当前页面保留</small></div>
+<script src="index.js"></script>
+<script>
+const canvas=document.querySelector('canvas'),info=document.querySelector('#info'),choices=document.querySelector('#choices'),moves=document.querySelector('#moves')
+const engine=new Engine({"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":37142956,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4})
+for(const [i,label] of ['拳击','小刀','手刀','长剑','长枪','火焰枪','天雷'].entries()){
+ const b=document.createElement('button');b.dataset.key='Digit'+(i+1);b.textContent=label;moves.append(b)
+}
+for(const b of choices.children)b.onclick=async()=>{
+ choices.hidden=true
+ const extra={story:[],village:['--village','--quick-encounter'],effects:['--showcase']}[b.dataset.mode]
+ info.textContent='正在准备场景…'
+ try{
+ await engine.startGame({canvas,args:['res://journey.tscn','--',...extra],onProgress:(n,total)=>{if(total)info.textContent='正在载入　'+Math.round(n*100/total)+'%'}})
+ document.querySelector('#menu').hidden=true;moves.hidden=b.dataset.mode!=='effects';canvas.focus()
+ }catch(err){info.textContent='加载失败，请刷新重试。'+err}
+}
+document.querySelector('#home').onclick=()=>{if(confirm('返回首页会清空本次进度，确定返回？'))location.reload()}
+const held=new Map()
+function send(button,down){
+ const code=button.dataset.key
+ const key=({KeyI:'i',KeyM:'m',...Object.fromEntries(Array.from('1234567',d=>['Digit'+d,d])),Space:' '})[code]||code
+ button.classList.toggle('down',down)
+ canvas.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key,code,bubbles:true,cancelable:true}))
+}
+function release(id){
+ const b=held.get(id)
+ if(b){held.delete(id);send(b,false)}
+}
+for(const button of document.querySelectorAll('button[data-key]')){
+ button.onpointerdown=e=>{
+  e.preventDefault()
+  canvas.focus()
+  button.setPointerCapture(e.pointerId)
+  held.set(e.pointerId,button)
+  send(button,true)
+ }
+ button.onlostpointercapture=button.onpointerup=button.onpointercancel=e=>release(e.pointerId)
+}
+window.onblur=()=>Array.from(held.keys()).forEach(release)
+window.oncontextmenu=e=>e.preventDefault()
+</script></body></html>
+

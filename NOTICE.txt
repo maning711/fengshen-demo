@@ -1,0 +1,2 @@
+Noto Sans CJK SC © 2014–2021 Adobe. SIL Open Font License 1.1 (OFL.txt).
+Godot Engine license: https://godotengine.org/license/
